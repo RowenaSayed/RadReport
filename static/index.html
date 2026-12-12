@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RadReport — تقارير أشعة الصدر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eef2f5;
+      --ink: #13222b;
+      --muted: #526570;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.90);
+      --teal: #139fc8;
+      --teal-deep: #08789f;
+      --amber: #b45309;
+      --border: rgba(19, 34, 43, 0.10);
+      --shadow: 0 22px 54px rgba(19, 34, 43, 0.08), 0 4px 14px rgba(19, 34, 43, 0.04);
+      --shadow-lift: 0 28px 66px rgba(19, 159, 200, 0.16), 0 8px 20px rgba(19, 34, 43, 0.06);
+    }
+
+    body.dark-mode {
+      --bg: #071923;
+      --ink: #e5f7fc;
+      --muted: #a3c5d0;
+      --glass: rgba(13, 39, 52, 0.88);
+      --glass-strong: rgba(17, 49, 64, 0.96);
+      --teal: #39c7ed;
+      --teal-deep: #139fc8;
+      --border: rgba(149, 217, 238, 0.18);
+      --shadow: 0 22px 54px rgba(0, 0, 0, 0.26);
+      --shadow-lift: 0 28px 66px rgba(19, 159, 200, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body { direction: rtl; }
+    body[dir="ltr"] { direction: ltr; }
+    .topbar, .top-nav { direction: rtl; }
+    body[dir="ltr"] .topbar, body[dir="ltr"] .top-nav { direction: ltr; }
+    .report-card, .assistant-hero, .topic-float-card { text-align: right; }
+    body[dir="ltr"] .report-card, body[dir="ltr"] .assistant-hero, body[dir="ltr"] .topic-float-card { text-align: left; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 12%, rgba(19, 159, 200, 0.16), transparent 36%),
+        radial-gradient(circle at 92% 18%, rgba(100, 214, 239, 0.14), transparent 38%),
+        var(--bg);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .2;
+      background-image: linear-gradient(90deg, transparent 49.7%, rgba(19,159,200,.12) 50%, transparent 50.3%),
+        linear-gradient(0deg, transparent 49.7%, rgba(19,159,200,.08) 50%, transparent 50.3%);
+      background-size: 84px 84px;
+      mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes stageEnter {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .stage-anim {
+      animation: stageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .float-anim {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: var(--glass);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-word {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .brand-word span { color: var(--teal); font-style: italic; }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--glass-strong);
+      color: var(--ink);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--teal);
+      transform: translateY(-1px);
+    }
+
+    .chip-btn.active {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal);
+    }
+
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+      color: #fff;
+      padding: 11px 22px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 26px rgba(19, 159, 200, 0.24);
+      transition: all 0.22s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(19, 159, 200, 0.32);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--glass-strong);
+      color: var(--ink);
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--teal);
+      transform: translateY(-1px);
+    }
+
+    /* Viewport-Fitted Stage */
+    .viewport-stage {
+      min-height: calc(100vh - 68px);
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      transition: transform 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    body.dark-mode .box-rect, body.dark-mode .box-rect.suspect { background: rgba(20, 57, 72, .86); }
+    body.dark-mode .box-rect.summary { border-left-color: #55cbed; }
+    body.dark-mode .plain-impression-note { border-color: rgba(85,203,237,.35); }
+    body.dark-mode .preview-thumb, body.dark-mode .scan-pair-grid img, body.dark-mode .four-grid img { background: #02080c; }
+    .language-control { min-width: 74px; }
+    .print-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .print-controls select { border: 1px solid var(--border); background: var(--glass-strong); color: var(--ink); border-radius: 12px; padding: 10px 12px; font: inherit; }
+    #printSelectionCard { display: none; }
+    .contact-placeholder { margin-top: 12px; border: 1px dashed var(--teal); border-radius: 16px; padding: 14px; color: var(--muted); background: rgba(19,159,200,.07); }
+    .scan-stamp { font-size: 11px; opacity: .8; }
+
+    .glass.hoverable:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .split-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .split-hero { grid-template-columns: 1fr; }
+    }
+
+    .display-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(44px, 6vw, 68px);
+      line-height: 1.02;
+      font-weight: 700;
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-title {
+      font-size: clamp(22px, 2.8vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin: 0 0 8px;
+    }
+
+    .subcopy {
+      color: var(--muted);
+      font-size: 14.5px;
+      margin: 0;
+    }
+
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin: 18px 0;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    .consent-row input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .upload-box {
+      border: 1.5px dashed rgba(19, 159, 200, 0.35);
+      background: var(--glass-strong);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+
+    .preview-thumb {
+      width: 100%;
+      max-height: 185px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #0b1318;
+      margin-top: 10px;
+    }
+
+    .choice-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Results Stage */
+    .result-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .result-grid { grid-template-columns: 1fr; }
+    }
+
+    .scan-pair {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .scan-pair:hover {
+      transform: translateY(-2px);
+      border-color: var(--teal);
+    }
+
+    .scan-pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .scan-pair-grid img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 195px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #091015;
+    }
+
+    .cap {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 5px;
+    }
+
+    .focus-pill-caption {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--teal-deep);
+      background: rgba(19, 159, 200, 0.08);
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .report-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .report-card.dimmed {
+      opacity: 0.14;
+      filter: blur(2px);
+      pointer-events: none;
+    }
+
+    .report-banner-name {
+      position: absolute;
+      top: 48%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-16deg);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 62px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      color: rgba(19, 159, 200, 0.065);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      z-index: 0;
+    }
+
+    .report-body { position: relative; z-index: 1; }
+
+    .report-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-logo {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--teal);
+      padding: 4px 12px;
+      border-radius: 12px;
+      background: rgba(19, 159, 200, 0.09);
+    }
+
+    .status-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 12px 0;
+    }
+
+    .status-tag {
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .status-tag.calm {
+      background: rgba(19, 159, 200, 0.12);
+      color: var(--teal-deep);
+      border: 1px solid rgba(19, 159, 200, 0.28);
+    }
+
+    .status-tag.attention {
+      background: rgba(180, 83, 9, 0.12);
+      color: var(--amber);
+      border: 1px solid rgba(180, 83, 9, 0.30);
+    }
+
+    .box-rect {
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 14px;
+      padding: 12px 15px;
+      margin: 10px 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .box-rect.suspect {
+      border-left-color: var(--amber);
+      background: rgba(254, 252, 232, 0.55);
+    }
+
+    .box-rect.summary {
+      border-left-color: #08789f;
+    }
+
+    .box-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .plain-impression-note {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(30, 58, 138, 0.18);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .patient-banner {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(19, 159, 200, 0.10);
+      border: 1px solid rgba(19, 159, 200, 0.22);
+      font-size: 13px;
+    }
+    .contact-placeholder:not(.hidden) { display: block; }
+
+    .focus-overlay-card {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-lift);
+    }
+
+    .four-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .four-grid img {
+      width: 100%;
+      max-height: 250px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #091015;
+    }
+
+    /* Dedicated Assistant Page */
+    .assistant-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .floating-topics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .topic-float-card {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: all 0.24s ease;
+    }
+
+    .topic-float-card:hover, .topic-float-card.selected {
+      transform: translateY(-4px);
+      border-color: var(--teal);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .qa-item {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+    }
+
+    @media print {
+      .topbar, .result-bar, .visuals-col, .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .viewport-stage { padding: 0; min-height: auto; }
+      body.print-images .report-card { display: none !important; }
+      body.print-images #printImagesCard { display: block !important; box-shadow: none !important; }
+      body.print-selected .result-grid, body.print-selected #printImagesCard { display: none !important; }
+      body.print-selected #printSelectionCard { display: block !important; box-shadow: none !important; }
+      body:not(.print-images):not(.print-selected) .result-grid { display: block; }
+      .report-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      .print-controls { display: none !important; }
+      body { color: #111 !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand-word" id="homeBrandBtn">Rad<span>Report</span></div>
+    <div class="top-nav">
+      <button class="chip-btn language-control" id="languageBtn" type="button">English</button>
+      <button class="chip-btn" id="themeBtn" type="button">الوضع الداكن</button>
+      <button class="chip-btn hidden" id="navOverviewBtn" type="button">الرئيسية</button>
+      <button class="chip-btn hidden" id="navRoleBtn" type="button">نوع المستخدم</button>
+      <button class="chip-btn hidden" id="navUploadBtn" type="button">رفع الأشعة</button>
+      <button class="chip-btn hidden" id="navReportBtn" type="button">التقرير</button>
+      <button class="chip-btn hidden" id="navAssistantBtn" type="button">مساعد RadReport</button>
+    </div>
+  </header>
+
+  <!-- 1. Disclaimer Gate -->
+  <section id="viewDisclaimer" class="viewport-stage stage-anim">
+    <div class="glass split-hero" style="max-width: 980px; margin: 0 auto; width: 100%;">
+      <div>
+        <div class="subcopy" style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--teal); margin-bottom: 8px;">
+          تنبيه الاستخدام الطبي
+        </div>
+        <h1 class="section-title" style="font-size: 32px;">مساعد لتحليل أشعة الصدر</h1>
+        <p class="subcopy" style="line-height: 1.7;">
+          يساعد RadReport على تحليل صور أشعة الصدر وإنشاء مسودة تقرير وخريطة بصرية للمناطق التي ركّز عليها النموذج. النتائج للمساندة فقط، وليست تشخيصًا طبيًا معتمدًا ولا تغني عن مراجعة الطبيب.
+        </p>
+
+        <label class="consent-row" for="agreeCheck">
+          <input type="checkbox" id="agreeCheck" />
+          <span>أفهم أن RadReport أداة مساعدة وليست تشخيصًا طبيًا، وأن الطبيب المختص يجب أن يراجع النتائج.</span>
+        </label>
+
+        <button class="btn-primary" id="enterBtn" type="button" disabled style="width: 100%;">
+          أوافق وأتابع
+        </button>
+      </div>
+
+      <div class="float-anim" style="display: flex; justify-content: center;">
+        <svg viewBox="0 0 340 280" width="100%" style="max-width: 320px;" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="175" cy="142" r="108" fill="rgba(19, 159, 200, 0.10)"/>
+          <circle cx="246" cy="78" r="34" fill="rgba(28, 78, 128, 0.10)"/>
+          <path d="M92 240C92 194 122 168 162 168C202 168 232 194 232 240" fill="#ffffff" stroke="#13222b" stroke-width="2.5"/>
+          <circle cx="162" cy="122" r="30" fill="#f2d2bc" stroke="#13222b" stroke-width="2.5"/>
+          <path d="M132 118C133 95 152 84 172 87C186 89 194 101 193 116C178 112 155 112 132 118Z" fill="#13222b"/>
+          <path d="M144 172C144 198 160 212 178 212C196 212 206 198 206 182" stroke="#139fc8" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="206" cy="178" r="6" fill="#139fc8"/>
+          <rect x="218" y="114" width="84" height="92" rx="16" fill="#ffffff" stroke="#13222b" stroke-width="2"/>
+          <path d="M260 132V186" stroke="#139fc8" stroke-width="2" stroke-dasharray="3 3"/>
+          <path d="M256 140C240 142 232 156 234 174C244 176 252 172 256 166" stroke="#13222b" stroke-width="2" stroke-linecap="round"/>
+          <path d="M264 140C280 142 288 156 286 174C276 176 268 172 264 166" stroke="#13222b" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Welcome Stage -->
+  <section id="viewWelcome" class="viewport-stage stage-anim hidden">
+    <div class="glass split-hero" style="max-width: 1040px; margin: 0 auto; width: 100%;">
+      <div>
+        <div class="display-title">Rad<span>Report</span></div>
+        <p class="subcopy" style="font-size: 15.5px; margin-bottom: 20px;">
+          قراءة مساعدة لأشعة الصدر للأطباء والمرضى.
+        </p>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn-primary" id="startRoleBtn" type="button">ابدئي</button>
+          <button class="btn-ghost" id="toggleWelcomeDetailsBtn" type="button">عن المشروع ومميزاته</button>
+        </div>
+
+        <div id="welcomeDetailsDrawer" class="hidden" style="margin-top: 18px;">
+          <div class="box-rect">
+            <div class="box-title">فكرة المشروع</div>
+            <div>ينظم الملاحظات في تقرير واضح، ويعرض المناطق التي ركز عليها النموذج بجانب صورة الأشعة.</div>
+          </div>
+          <div class="box-rect summary">
+            <div class="box-title">أهم الإمكانات</div>
+            <div>مسودة تقرير منظمة · ملاحظات للمراجعة · خرائط تركيز بصرية · مساعد RadReport · خيارات طباعة مرنة.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="float-anim" style="display: flex; justify-content: center;">
+        <svg viewBox="0 0 340 280" width="100%" style="max-width: 330px;" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="170" cy="140" r="112" fill="rgba(19, 159, 200, 0.11)"/>
+          <rect x="64" y="54" width="212" height="172" rx="22" fill="#ffffff" stroke="#13222b" stroke-width="2.4"/>
+          <circle cx="96" cy="82" r="5" fill="#139fc8"/>
+          <line x1="112" y1="82" x2="210" y2="82" stroke="#13222b" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="88" y1="114" x2="252" y2="114" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+          <line x1="88" y1="138" x2="232" y2="138" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+          <rect x="88" y="162" width="164" height="38" rx="10" fill="rgba(19, 159, 200, 0.12)"/>
+          <line x1="104" y1="181" x2="212" y2="181" stroke="#139fc8" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Role Selection -->
+  <section id="viewRole" class="viewport-stage stage-anim hidden">
+    <div style="max-width: 1020px; margin: 0 auto; width: 100%;">
+      <div class="glass" style="padding: 20px 26px;">
+        <h2 class="section-title">اختاري طريقة العرض</h2>
+        <p class="subcopy">اختاري وضع الطبيب أو المريض لتخصيص الشرح بعد إنشاء التقرير.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="glass hoverable">
+          <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 10px;">
+            <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+              <circle cx="32" cy="32" r="30" fill="rgba(19,159,200,0.12)"/>
+              <circle cx="32" cy="24" r="9" fill="#139fc8"/>
+              <path d="M16 49C17 40 24 36 32 36C40 36 47 40 48 49" stroke="#13222b" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <h3 style="margin: 0;">طبيب</h3>
+              <div class="subcopy" style="font-size: 12.5px;">مراجعة سريرية وأدوات بصرية</div>
+            </div>
+          </div>
+          <p class="subcopy" style="margin-bottom: 16px;">
+            عرض منظم للملاحظات، وتنبيهات للمراجعة، ومقارنة الصور، وخيارات للطباعة.
+          </p>
+          <button class="btn-primary" id="roleDoctorBtn" type="button" style="width: 100%;">المتابعة كطبيب</button>
+        </div>
+
+        <div class="glass hoverable">
+          <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 10px;">
+            <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+              <circle cx="32" cy="32" r="30" fill="rgba(28,78,128,0.12)"/>
+              <circle cx="32" cy="24" r="9" fill="#08789f"/>
+              <path d="M17 49C18 40 25 36 32 36C39 36 46 40 47 49" stroke="#13222b" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <h3 style="margin: 0;">مريض</h3>
+              <div class="subcopy" style="font-size: 12.5px;">شرح مبسط وملاحظة إرشادية</div>
+            </div>
+          </div>
+          <p class="subcopy" style="margin-bottom: 16px;">
+            يضيف شرحًا مبسطًا وملاحظة إرشادية حول مراجعة الطبيب، مع توضيح المصطلحات الطبية بلغة سهلة.
+          </p>
+          <button class="btn-primary" id="rolePatientBtn" type="button" style="width: 100%;">المتابعة كمريض</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Upload Radiographs -->
+  <section id="viewUpload" class="viewport-stage stage-anim hidden">
+    <div style="max-width: 1080px; margin: 0 auto; width: 100%;">
+      <div class="glass" style="padding: 18px 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <h2 class="section-title" style="margin: 0;">ارفعي صورة أشعة الصدر</h2>
+            <p class="subcopy">الصورة الأمامية مطلوبة، ويمكن إضافة الصورة الجانبية إن توفرت.</p>
+          </div>
+          <span class="chip-btn active" id="rolePillDisplay">الدور: طبيب</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="glass">
+          <div style="font-weight: 700; font-size: 14.5px;">الصورة الأمامية</div>
+          <div class="upload-box">
+            <input type="file" id="frontFile" accept="image/png,image/jpeg,image/jpg" />
+            <img id="frontThumb" class="preview-thumb hidden" alt="Frontal Preview" />
+          </div>
+
+          <div style="font-weight: 700; font-size: 14.5px; margin-top: 14px;">هل تتوفر صورة جانبية؟</div>
+          <div class="choice-group">
+            <label class="choice-pill">
+              <input type="radio" name="latChoice" value="no" checked />
+              <span>لا</span>
+            </label>
+            <label class="choice-pill">
+              <input type="radio" name="latChoice" value="yes" />
+              <span>نعم</span>
+            </label>
+          </div>
+
+          <div id="latBox" class="upload-box hidden" style="margin-top: 10px;">
+            <input type="file" id="latFile" accept="image/png,image/jpeg,image/jpg" />
+            <img id="latThumb" class="preview-thumb hidden" alt="Lateral Preview" />
+          </div>
+
+          <button class="btn-primary" id="runBtn" type="button" disabled style="width: 100%; margin-top: 16px;">
+            إنشاء التقرير والصور التوضيحية
+          </button>
+        </div>
+
+        <div class="glass hoverable" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h3 style="margin-top: 0;">خصوصية الجلسة</h3>
+            <p class="subcopy" style="line-height: 1.7;">
+              تُستخدم صور الأشعة خلال الجلسة لإنشاء التقرير والخرائط البصرية ونسخ الطباعة. لا تُنشر الصور على الموقع.
+            </p>
+          </div>
+          <div class="float-anim" style="display: flex; justify-content: center; margin-top: 12px;">
+            <svg viewBox="0 0 260 150" width="230" fill="none">
+              <rect x="34" y="18" width="192" height="114" rx="18" fill="#ffffff" stroke="#13222b" stroke-width="2"/>
+              <path d="M130 38V110" stroke="#139fc8" stroke-width="2" stroke-dasharray="3 3"/>
+              <circle cx="130" cy="75" r="24" stroke="#13222b" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Report & Visuals Stage -->
+  <section id="viewResult" class="viewport-stage stage-anim hidden" style="justify-content: flex-start;">
+    <div style="max-width: 1240px; margin: 0 auto; width: 100%;">
+      <div class="result-bar no-print">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <div class="print-controls">
+            <select id="printChoice" aria-label="اختيار محتوى الطباعة">
+              <option value="report">التقرير فقط</option>
+              <option value="frontal">الصورة الأمامية فقط</option>
+              <option value="lateral">الصورة الجانبية فقط</option>
+              <option value="both">كلتا الصورتين فقط</option>
+              <option value="all">التقرير وكل الصور المتاحة</option>
+              <option value="frontal-report">التقرير والصورة الأمامية</option>
+              <option value="lateral-report">التقرير والصورة الجانبية</option>
+            </select>
+            <button class="btn-ghost" id="btnPrintSelected" type="button">طباعة الاختيار</button>
+          </div>
+          <button class="btn-ghost" id="btnSideBySide" type="button">مقارنة الصور</button>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-primary" id="btnAskReport" type="button">شرح التقرير مع المساعد</button>
+          <button class="btn-ghost" id="btnAskHeatmap" type="button">شرح الخريطة مع المساعد</button>
+          <button class="btn-ghost" id="btnNewScan" type="button">فحص جديد</button>
+        </div>
+      </div>
+
+      <div id="focusStrip" class="focus-overlay-card hidden no-print">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <strong>صور الأشعة وخرائط التركيز</strong>
+          <button class="btn-ghost" id="btnUnfocus" type="button">عرض التقرير بوضوح</button>
+        </div>
+        <div id="focusGrid" class="four-grid"></div>
+      </div>
+
+      <div id="printImagesCard" class="report-card hidden">
+        <div class="report-banner-name">RadReport</div>
+        <div class="report-body">
+          <div class="report-head">
+            <div>
+              <h3 style="margin: 0;">صور الأشعة وخرائط التركيز</h3>
+              <div class="subcopy" id="printImgSub">RadReport Visual Sheet</div>
+            </div>
+            <div class="report-logo">RadReport</div>
+          </div>
+          <div id="printImgGrid" class="four-grid"></div>
+        </div>
+      </div>
+      <div id="printSelectionCard" class="report-card"></div>
+
+      <div class="result-grid">
+        <div class="glass visuals-col no-print" style="padding: 18px;">
+          <div style="font-weight: 700; font-size: 14.5px; margin-bottom: 10px;">صور الأشعة وخرائط التركيز</div>
+          <div id="leftFocusBanner" class="focus-pill-caption hidden"></div>
+          <div id="leftPairs"></div>
+        </div>
+
+        <div id="reportSheet" class="report-card">
+          <div class="report-banner-name">RadReport</div>
+          <div class="report-body">
+            <div class="report-head">
+              <div>
+                <h3 style="margin: 0; font-size: 19px;">تقرير أشعة الصدر</h3>
+                <div class="subcopy" id="reportStamp">RadReport</div>
+              </div>
+              <div class="report-logo">RadReport</div>
+            </div>
+
+            <div class="status-wrap">
+              <div id="statusBadge" class="status-tag calm">لا توجد مؤشرات حادة بارزة</div>
+            </div>
+
+            <div class="box-rect">
+              <div class="box-title">الملاحظات</div>
+              <div id="outFindings"></div>
+            </div>
+
+            <div class="box-rect suspect">
+              <div class="box-title">ملاحظات تحتاج مراجعة</div>
+              <div id="outWatchlist"></div>
+            </div>
+
+            <div class="box-rect summary">
+              <div class="box-title">الانطباع</div>
+              <div id="outImpression" style="font-weight: 700; font-size: 15px;"></div>
+              <div id="outPlainSummary" class="plain-impression-note hidden"></div>
+            </div>
+
+      <div id="patientCareBox" class="patient-banner hidden"></div>
+      <div id="patientContactFuture" class="contact-placeholder hidden">
+        <strong>التواصل مع الطبيب</strong><br />هذه الخاصية قيد التخطيط، وستحتاج إلى حسابات آمنة وموافقة الطبيب قبل تفعيلها.
+      </div>
+      <div class="subcopy" id="translationNote" style="font-size: 11.5px; margin-top: 8px;">قد تبقى بعض الجمل الطبية المتخصصة بالإنجليزية إذا لم تتوفر لها ترجمة مراجعة.</div>
+
+            <div class="subcopy" style="font-size: 11.5px; margin-top: 12px;">
+              نتائج الذكاء الاصطناعي للمساندة فقط وليست تشخيصًا طبيًا معتمدًا.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. RadReport Assistant -->
+  <section id="viewAssistant" class="viewport-stage stage-anim hidden" style="justify-content: flex-start;">
+    <div style="max-width: 1120px; margin: 0 auto; width: 100%;">
+      <div class="glass assistant-hero" style="padding: 20px 24px;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <svg viewBox="0 0 80 80" width="64" height="64" fill="none" class="float-anim">
+            <circle cx="40" cy="40" r="38" fill="rgba(19, 159, 200, 0.14)" stroke="#139fc8" stroke-width="2"/>
+            <circle cx="40" cy="34" r="13" fill="#ffffff" stroke="#13222b" stroke-width="2.2"/>
+            <circle cx="35.5" cy="33" r="2" fill="#13222b"/>
+            <circle cx="44.5" cy="33" r="2" fill="#13222b"/>
+            <path d="M35 39C37.5 42 42.5 42 45 39" stroke="#139fc8" stroke-width="2" stroke-linecap="round"/>
+            <path d="M22 65C24 55 31 51 40 51C49 51 56 55 58 65" fill="#139fc8"/>
+          </svg>
+          <div>
+              <div style="font-weight: 800; font-size: 20px;">مساعد RadReport</div>
+            <div class="subcopy">
+              أهلًا بك. أساعدك على استخدام الموقع وفهم التقرير وقراءة الخرائط البصرية بلغة واضحة ومهذبة.
+            </div>
+          </div>
+        </div>
+        <button class="btn-ghost" id="backFromAssistantBtn" type="button">العودة إلى التقرير</button>
+      </div>
+
+      <div class="floating-topics">
+        <div class="topic-float-card" id="topicPlatformCard" onclick="selectAssistantTopic('platform')">
+          <div style="font-weight: 700; margin-bottom: 4px;">استخدام الموقع</div>
+          <div class="subcopy" style="font-size: 12.5px;">التنقل بين التنبيه واختيار الدور ورفع الصور والطباعة.</div>
+        </div>
+        <div class="topic-float-card" id="topicWelcomeCard" onclick="selectAssistantTopic('welcome')">
+          <div style="font-weight: 700; margin-bottom: 4px;">الأدوار</div>
+          <div class="subcopy" style="font-size: 12.5px;">الفرق بين وضعي الطبيب والمريض.</div>
+        </div>
+        <div class="topic-float-card" id="topicHeatmapCard" onclick="selectAssistantTopic('heatmap')">
+          <div style="font-weight: 700; margin-bottom: 4px;">الأشعة وخريطة التركيز</div>
+          <div class="subcopy" style="font-size: 12.5px;">كيفية قراءة الخريطة بجانب صورة الأشعة.</div>
+        </div>
+        <div class="topic-float-card selected" id="topicReportCard" onclick="selectAssistantTopic('report')">
+          <div style="font-weight: 700; margin-bottom: 4px;">شرح المصطلحات</div>
+          <div class="subcopy" style="font-size: 12.5px;">شرح المصطلحات الواردة في التقرير.</div>
+        </div>
+      </div>
+
+      <div class="glass" id="assistantDynamicBody"></div>
+    </div>
+  </section>
+
+  <script>
+    const REPORT_TERMS = [
+      {
+        keys: ["cardiomegaly", "enlarged heart", "cardiac silhouette"],
+        title: "Cardiomegaly (Enlarged Cardiac Silhouette)",
+        desc: "Indicates that the heart shadow appears broader than typical reference proportions on this view.",
+        care: "Review with a physician alongside clinical context and image projection.",
+        titleAr: "كبر ظل القلب", descAr: "يعني إن ظل القلب ظاهر أكبر قليلًا في الصورة، وده محتاج يتفهم مع الأعراض وباقي الفحوصات.", careAr: "من فضلك راجعي النتيجة مع الطبيب، لأنه يقدر يفسرها مع حالتك وباقي الفحوصات."
+      },
+      {
+        keys: ["opacity", "infiltrate", "consolidation"],
+        title: "Airspace Opacity / Infiltrate",
+        desc: "Points to an area of increased density within lung tissue that may relate to inflammation, fluid, or localized changes.",
+        care: "Discuss with a clinician in light of symptoms and prior imaging.",
+        titleAr: "عتامة في الرئة", descAr: "فيه منطقة ظاهرة أفتح أو أكثر كثافة من المعتاد، وأسبابها بتختلف ومش ممكن نحددها من الصورة وحدها.", careAr: "من فضلك ناقشيها مع الطبيب مع الأعراض والصور السابقة إن وُجدت."
+      },
+      {
+        keys: ["effusion", "pleural", "costophrenic"],
+        title: "Pleural Effusion / Costophrenic Blunting",
+        desc: "Refers to blunting of the lower lung angle or fluid collecting between the lung lining and chest wall.",
+        care: "A physician can evaluate volume, distribution, and follow-up steps.",
+        titleAr: "سائل حول الرئة", descAr: "يعني احتمال وجود سائل بين الرئة والغشاء المحيط بها.", careAr: "الطبيب يحدد أهمية النتيجة والخطوة المناسبة حسب الحالة."
+      },
+      {
+        keys: ["atelectasis"],
+        title: "Atelectasis",
+        desc: "Indicates partial collapse or reduced aeration of a portion of lung tissue.",
+        care: "Consider whether it is localized or linked to shallow breath holding.",
+        titleAr: "انكماش بسيط بجزء من الرئة", descAr: "جزء صغير من الرئة ممكن يكون تمدده أقل من المعتاد.", careAr: "الطبيب يراجع النتيجة مع طريقة أخذ الصورة والأعراض."
+      },
+      {
+        keys: ["low lung volumes", "hypoinflated"],
+        title: "Low Lung Volumes",
+        desc: "Suggests lung expansion appears somewhat reduced in the captured view.",
+        care: "Review inspiratory effort and report context with your care provider.",
+        titleAr: "تمدد الرئتين أقل من المعتاد", descAr: "قد يكون تمدد الرئتين أقل قليلًا وقت التصوير.", careAr: "راجعي النتيجة مع الطبيب، خصوصًا مع الأعراض أو الصور السابقة."
+      },
+      {
+        keys: ["hyperinflation", "emphysema"],
+        title: "Hyperinflation",
+        desc: "Suggests the lungs appear more expanded with air than average on this radiograph.",
+        care: "Discuss with a clinician in context of breathing symptoms or smoking history.",
+        titleAr: "زيادة تمدد الرئتين", descAr: "تبدو الرئتان أكثر امتلاءً بالهواء في الصورة.", careAr: "الطبيب يفسر النتيجة مع أعراض التنفس والتاريخ الصحي."
+      },
+      {
+        keys: ["granuloma", "scarring"],
+        title: "Pulmonary Scarring / Granuloma",
+        desc: "A localized mark or small focus in the lung often representing healed or chronic prior inflammation.",
+        care: "Comparing with earlier radiographs helps check long-term stability.",
+        titleAr: "أثر قديم أو تكلس بالرئة", descAr: "قد يكون علامة صغيرة متبقية من التهاب قديم.", careAr: "مقارنة الصورة بصور سابقة تساعد الطبيب على معرفة إن كان ثابتًا."
+      },
+      {
+        keys: ["spine", "degenerative"],
+        title: "Thoracic Spine Degenerative Changes",
+        desc: "Common age- or wear-related structural changes along the thoracic spine visible behind the chest.",
+        care: "Interpret alongside age and any back or thoracic symptoms.",
+        titleAr: "تغيرات بفقرات منتصف الظهر", descAr: "تغيرات شائعة ممكن تحصل مع العمر أو الإجهاد.", careAr: "ناقشيها مع الطبيب إذا كان عندك ألم أو أعراض أخرى."
+      }
+    ];
+
+    const TOPIC_QA = {
+      platform: [
+        { q: "كيف أبدأ الفحص؟", a: "وافقي على التنبيه، ثم اختاري وضع الطبيب أو المريض، وارفعِي صورة الصدر الأمامية (والجانبية إن توفرت)، ثم أنشئي التقرير.", qEn: "How do I start?", aEn: "Accept the notice, choose Doctor or Patient, upload a frontal chest X-ray (and a lateral image if available), then create the report." },
+        { q: "كيف أطبع التقرير أو أقارن الصور؟", a: "من شاشة التقرير اختاري طباعة التقرير أو الصور، أو استخدمي مقارنة الصور لفحصها جنبًا إلى جنب.", qEn: "How do I print or compare images?", aEn: "From the report screen, choose what to print, or compare images side by side." }
+      ],
+      welcome: [
+        { q: "ما الفرق بين وضعي الطبيب والمريض؟", a: "يضيف وضع المريض شرحًا مبسطًا وملاحظة إرشادية بعد التقرير، بينما يركز وضع الطبيب على مراجعة النتائج والأدوات البصرية.", qEn: "What is the difference between Doctor and Patient modes?", aEn: "Patient mode adds plain-language explanations and guidance. Doctor mode focuses on clinical review and visual tools." }
+      ]
+    };
+
+    const state = {
+      lang: localStorage.getItem("radreport-language") || "ar",
+      role: "doctor",
+      hasLateral: false,
+      frontFile: null,
+      latFile: null,
+      frontObjectUrl: "",
+      latObjectUrl: "",
+      result: null,
+      focus: false,
+      topic: "report"
+    };
+
+    const UI_TEXT = {
+      "تنبيه الاستخدام الطبي":"Medical use notice", "مساعد لتحليل أشعة الصدر":"Chest X-ray support assistant",
+      "يساعد RadReport على تحليل صور أشعة الصدر وإنشاء مسودة تقرير وخريطة بصرية للمناطق التي ركّز عليها النموذج. النتائج للمساندة فقط، وليست تشخيصًا طبيًا معتمدًا ولا تغني عن مراجعة الطبيب.":"RadReport analyzes chest X-rays and creates a draft report with a visual focus map. Results are for support only, are not a certified diagnosis, and do not replace a physician.",
+      "أفهم أن RadReport أداة مساعدة وليست تشخيصًا طبيًا، وأن الطبيب المختص يجب أن يراجع النتائج.":"I understand RadReport is a support tool, not a diagnosis, and a qualified physician must review its results.",
+      "أوافق وأتابع":"Agree and continue", "الوضع الداكن":"Dark mode", "الوضع الفاتح":"Light mode",
+      "الرئيسية":"Home", "نوع المستخدم":"Choose role", "رفع الأشعة":"Upload X-ray", "التقرير":"Report", "مساعد RadReport":"RadReport Assistant",
+      "قراءة مساعدة لأشعة الصدر للأطباء والمرضى.":"Chest X-ray support for clinicians and patients.", "ابدئي":"Get started", "عن المشروع ومميزاته":"About and features",
+      "فكرة المشروع":"Project overview", "ينظم الملاحظات في تقرير واضح، ويعرض المناطق التي ركز عليها النموذج بجانب صورة الأشعة.":"Organizes observations into a clear report and shows areas the model focused on beside the X-ray.",
+      "أهم الإمكانات":"Key features", "مسودة تقرير منظمة · ملاحظات للمراجعة · خرائط تركيز بصرية · مساعد RadReport · خيارات طباعة مرنة.":"Structured report draft · Review notes · Visual focus maps · RadReport assistant · Flexible printing.",
+      "اختاري طريقة العرض":"Choose a view", "اختاري وضع الطبيب أو المريض لتخصيص الشرح بعد إنشاء التقرير.":"Choose Doctor or Patient mode to tailor the explanations.",
+      "طبيب":"Doctor", "مريض":"Patient", "مراجعة سريرية وأدوات بصرية":"Clinical review and visual tools", "شرح مبسط وملاحظة إرشادية":"Plain-language explanation and guidance",
+      "عرض منظم للملاحظات، وتنبيهات للمراجعة، ومقارنة الصور، وخيارات للطباعة.":"Structured findings, review cues, image comparison, and print options.",
+      "يضيف شرحًا مبسطًا وملاحظة إرشادية حول مراجعة الطبيب، مع توضيح المصطلحات الطبية بلغة سهلة.":"Adds simple explanations, guidance on physician review, and plain-language term definitions.",
+      "المتابعة كطبيب":"Continue as Doctor", "المتابعة كمريض":"Continue as Patient", "الدور: طبيب":"Role: Doctor", "الدور: مريض":"Role: Patient",
+      "ارفعي صورة أشعة الصدر":"Upload a chest X-ray", "الصورة الأمامية مطلوبة، ويمكن إضافة الصورة الجانبية إن توفرت.":"A frontal image is required. Add a lateral image if available.",
+      "الصورة الأمامية":"Frontal image", "هل تتوفر صورة جانبية؟":"Is a lateral image available?", "لا":"No", "نعم":"Yes", "إنشاء التقرير والصور التوضيحية":"Generate report and visuals",
+      "خصوصية الجلسة":"Session privacy", "تُستخدم صور الأشعة خلال الجلسة لإنشاء التقرير والخرائط البصرية ونسخ الطباعة. لا تُنشر الصور على الموقع.":"X-rays are used during this session to create the report, visual maps, and printouts. Images are not published on the site.",
+      "التقرير فقط":"Report only", "الصورة الأمامية فقط":"Frontal image only", "الصورة الجانبية فقط":"Lateral image only", "كلتا الصورتين فقط":"Both images only", "التقرير وكل الصور المتاحة":"Report and all available images", "التقرير والصورة الأمامية":"Report and frontal image", "التقرير والصورة الجانبية":"Report and lateral image", "طباعة الاختيار":"Print selection",
+      "طباعة التقرير":"Print report", "طباعة الصور":"Print images", "مقارنة الصور":"Compare images", "شرح التقرير مع المساعد":"Explain report with assistant", "شرح الخريطة مع المساعد":"Explain map with assistant", "فحص جديد":"New study",
+      "عرض التقرير بوضوح":"Show report clearly", "صور الأشعة وخرائط التركيز":"X-rays and focus maps", "ملخص الصور من RadReport":"RadReport image sheet", "تقرير أشعة الصدر":"Chest X-ray report", "لا توجد مؤشرات حادة بارزة":"No prominent acute flags", "يوصى بمراجعة الطبيب":"Physician review recommended", "الملاحظات":"Findings", "ملاحظات تحتاج مراجعة":"Items to review", "الانطباع":"Impression", "نتائج الذكاء الاصطناعي للمساندة فقط وليست تشخيصًا طبيًا معتمدًا.":"AI results are for support only and are not a certified medical diagnosis.",
+      "قد تبقى بعض الجمل الطبية المتخصصة بالإنجليزية إذا لم تتوفر لها ترجمة مراجعة.":"Some specialized report sentences may remain in English when no reviewed translation is available.", "التواصل مع الطبيب":"Contact your doctor", "هذه الخاصية قيد التخطيط، وستحتاج إلى حسابات آمنة وموافقة الطبيب قبل تفعيلها.":"Planned for a future update; secure accounts and clinician consent will be needed.", "جارٍ إعداد التقرير...":"Preparing report...", "تعذرت معالجة صورة الأشعة.":"Could not process the X-ray.", "الدور":"Role",
+      "مساعد RadReport":"RadReport Assistant", "أهلًا بك. أساعدك على استخدام الموقع وفهم التقرير وقراءة الخرائط البصرية بلغة واضحة ومهذبة.":"Welcome. I can help you use the site, understand the report, and read visual maps in clear language.", "العودة إلى التقرير":"Back to report", "استخدام الموقع":"Using the site", "التنقل بين التنبيه واختيار الدور ورفع الصور والطباعة.":"Moving through the notice, role selection, image upload, and printing.", "الأدوار":"Roles", "الفرق بين وضعي الطبيب والمريض.":"Difference between Doctor and Patient modes.", "الأشعة وخريطة التركيز":"X-ray and focus map", "كيفية قراءة الخريطة بجانب صورة الأشعة.":"How to read the map beside the X-ray.", "شرح المصطلحات":"Term explanations", "شرح المصطلحات الواردة في التقرير.":"Explanations of terms in the report.", "اختيار محتوى الطباعة":"Choose print content"
+    };
+
+    const CLINICAL_AR = {
+      "no acute cardiopulmonary abnormality":"لا توجد مشكلة حادة واضحة في القلب أو الرئتين.",
+      "the heart size and cardiomediastinal silhouette are within normal limits":"حجم القلب وشكله ضمن الحدود المعتادة.",
+      "the lungs and pulmonary vasculature are clear without focal consolidation":"الرئتان والأوعية الدموية بهما تبدوان صافيتين، دون عتامة موضعية واضحة.",
+      "both costophrenic angles are sharp and clear without pleural effusion or pneumothorax":"زوايا الرئتين السفلية واضحة، ولا يظهر سائل حول الرئة أو هواء خارجها.",
+      "visualized osseous structures of the thorax are intact without acute abnormality":"العظام الظاهرة في الصدر لا يظهر بها تغير حاد.",
+      "mild-to-borderline cardiomegaly is present":"يبدو ظل القلب أكبر قليلًا من المعتاد.", "moderate-to-severe cardiomegaly is present":"يبدو ظل القلب متضخمًا بدرجة ملحوظة.",
+      "mild-to-borderline cardiomegaly":"يبدو ظل القلب أكبر قليلًا من المعتاد.", "moderate-to-severe cardiomegaly":"يبدو ظل القلب متضخمًا بدرجة ملحوظة.",
+      "atherosclerotic calcification of the aortic arch is noted":"تظهر ترسبات تكلسية في قوس الشريان الأورطي.", "aortic arch atherosclerosis":"تظهر تغيرات تصلب في قوس الشريان الأورطي.",
+      "pulmonary vascular congestion with diffuse interstitial/alveolar opacities compatible with pulmonary edema":"تظهر علامات احتقان بالأوعية الرئوية وعتامات منتشرة قد تتماشى مع وجود سوائل بالرئة.",
+      "pulmonary edema with vascular congestion":"تظهر علامات قد تتماشى مع سوائل بالرئة واحتقان بالأوعية.", "pulmonary edema":"تظهر علامات قد تتماشى مع سوائل بالرئة.",
+      "pulmonary vascular congestion is present":"تظهر علامات احتقان بالأوعية الدموية في الرئتين.", "pulmonary vascular congestion":"تظهر علامات احتقان بالأوعية الدموية في الرئتين.",
+      "focal airspace consolidation is identified":"تظهر عتامة موضعية في جزء من الرئة.", "focal airspace consolidation":"عتامة موضعية في الرئة.",
+      "focal airspace opacity suspicious for pneumonia":"توجد عتامة موضعية قد تحتاج تقييمًا لاحتمال التهاب رئوي.", "focal opacity concerning for pneumonia":"عتامة موضعية قد تحتاج تقييمًا لاحتمال التهاب رئوي.",
+      "increased bilateral interstitial pulmonary markings are noted":"تظهر زيادة في العلامات النسيجية داخل الرئتين.", "interstitial pulmonary opacities":"عتامات نسيجية في الرئتين.",
+      "patchy airspace opacity/infiltrate is noted":"تظهر عتامة أو ارتشاح متفرق في الرئة.", "focal airspace opacity":"عتامة موضعية في الرئة.",
+      "subsegmental basilar atelectasis is noted":"يظهر انكماش بسيط في جزء صغير أسفل الرئة.", "basilar atelectasis":"انكماش بسيط بأسفل الرئة.",
+      "focal mass-like pulmonary opacity is identified; chest ct correlation recommended":"تظهر عتامة موضعية تشبه كتلة، ويُنصح بمراجعة الطبيب لتحديد الحاجة لفحص إضافي.", "suspicious pulmonary mass; chest ct recommended":"توجد كتلة رئوية مشتبه بها، ويُنصح بمراجعة الطبيب لتقييم الحاجة لفحص إضافي.",
+      "focal pulmonary nodule is suspected; follow-up imaging advised":"يُشتبه في وجود عقدة صغيرة بالرئة، وقد يوصي الطبيب بمتابعة الصور.", "suspected pulmonary nodule":"اشتباه في وجود عقدة صغيرة بالرئة.",
+      "calcified pulmonary granuloma is noted, consistent with prior granulomatous disease":"تظهر بؤرة متكلسة صغيرة قد تكون أثرًا قديمًا لالتهاب سابق.", "calcified pulmonary granuloma":"بؤرة متكلسة صغيرة بالرئة.",
+      "low lung volumes are noted with mild bronchovascular crowding":"يبدو تمدد الرئتين أقل قليلًا من المعتاد مع تقارب بسيط في العلامات الوعائية.", "low lung volumes":"يبدو تمدد الرئتين أقل قليلًا من المعتاد.",
+      "hyperexpanded, hyperlucent lungs compatible with emphysema / copd":"تبدو الرئتان أكثر تمددًا، وقد يرتبط ذلك بتغيرات مزمنة في الشعب الهوائية.", "emphysema / copd changes":"تغيرات قد ترتبط بانتفاخ الرئة أو مرض الانسداد الرئوي المزمن.",
+      "reticular interstitial changes consistent with pulmonary fibrosis":"تظهر خطوط نسيجية قد تتماشى مع تليف رئوي.", "pulmonary fibrosis":"تغيرات قد تتماشى مع تليف رئوي.",
+      "focal parenchymal scarring is present":"تظهر ندبة موضعية في نسيج الرئة.", "pulmonary scarring":"توجد آثار ندبات في الرئة.",
+      "pleural effusion is present":"يظهر سائل حول الرئة.", "pleural effusion":"سائل حول الرئة.", "pleural thickening":"سماكة في الغشاء المحيط بالرئة.",
+      "suspected pneumothorax":"يوجد اشتباه بوجود هواء خارج الرئة، ويحتاج الأمر إلى تقييم طبي عاجل.",
+      "elevation of the hemidiaphragm is noted":"يظهر ارتفاع في أحد جانبي الحجاب الحاجز.", "elevated hemidiaphragm":"ارتفاع في أحد جانبي الحجاب الحاجز.",
+      "suspected rib/clavicular fracture":"اشتباه في كسر بأحد الأضلاع أو عظمة الترقوة.", "thoracic spine degenerative changes":"تغيرات شائعة في فقرات منتصف الظهر.",
+      "post-surgical changes":"تظهر آثار تدخل جراحي سابق.", "support device in place":"يظهر جهاز أو أنبوب طبي داعم في الصورة."
+    };
+
+    function tx(ar, en) { return state.lang === "ar" ? ar : en; }
+
+    function translateClinical(value) {
+      if (state.lang !== "ar" || !value) return value || "";
+      const patientPhrases = {
+        "the heart shadow appears slightly wider than average on this view.":"يبدو ظل القلب أكبر قليلًا من المعتاد في هذه الصورة.",
+        "signs suggest fluid accumulation within the lung air spaces/tissue itself.":"توجد علامات قد تشير إلى تجمع سوائل داخل أنسجة الرئة.",
+        "there is a localized hazy area in the lung that can happen with infection or inflammation.":"توجد منطقة ضبابية صغيرة بالرئة، وقد ترتبط بالتهاب.",
+        "a small portion of lung air sacs appears mildly under-expanded.":"يبدو أن جزءًا صغيرًا من الرئة لم يتمدد بالكامل.",
+        "a localized spot/mass-like area was seen and needs prompt specialist imaging.":"ظهرت منطقة موضعية تحتاج إلى تقييم الطبيب لتحديد الخطوة المناسبة.",
+        "the lungs appear slightly less expanded than full deep-breath capacity.":"يبدو تمدد الرئتين أقل قليلًا من المتوقع.",
+        "the lungs show increased air trapping often linked to long-term airway changes.":"تظهر علامات احتباس هواء قد ترتبط بتغيرات مزمنة في مجرى التنفس.",
+        "mild old scarring is present in the lung tissue.":"تظهر آثار ندبة بسيطة قديمة في نسيج الرئة.",
+        "the lower corner of the lung lining looks slightly blunted, which can happen from a small amount of fluid or old scarring.":"تبدو الزاوية السفلية للرئة أقل وضوحًا قليلًا، وقد يحدث ذلك بسبب كمية بسيطة من السوائل أو أثر قديم.",
+        "a pocket of air outside the lung is suspected and requires urgent medical evaluation.":"يوجد اشتباه بوجود هواء خارج الرئة، ويحتاج إلى تقييم طبي عاجل.",
+        "a possible rib or collarbone fracture line is suspected.":"يوجد اشتباه في كسر بأحد الأضلاع أو عظمة الترقوة.",
+        "no major acute abnormalities were highlighted in this automated summary.":"لم يشر الملخص الآلي إلى تغيرات حادة بارزة.",
+        "normal age-related wear-and-tear changes are visible along the upper spine.":"تظهر تغيرات شائعة في فقرات الظهر قد ترتبط بالعمر."
+      };
+      if (patientPhrases[String(value).trim().toLowerCase()]) return patientPhrases[String(value).trim().toLowerCase()];
+      return String(value).split(/(?<=\.)\s+/).map((sentence) => {
+        const key = sentence.trim().replace(/[.]$/, "").toLowerCase();
+        return CLINICAL_AR[key] || sentence;
+      }).join(" ");
+    }
+
+    function translateWatchlist(value) {
+      if (state.lang !== "ar") return value;
+      const aliases = {
+        cardiomegaly: "كبر ظل القلب", pulmonary_edema: "علامات سوائل بالرئة", pulmonary_congestion: "احتقان رئوي",
+        airspace_opacity: "عتامة بالرئة", atelectasis: "انكماش بسيط بالرئة", lung_mass: "كتلة رئوية مشتبه بها",
+        pulmonary_nodule: "عقدة صغيرة بالرئة", granuloma: "بؤرة متكلسة", low_lung_volumes: "انخفاض تمدد الرئتين",
+        emphysema: "انتفاخ الرئة", copd_features: "تغيرات بالشعب الهوائية", pulmonary_fibrosis: "تليف رئوي",
+        pulmonary_scarring: "ندبات بالرئة", pleural_effusion: "سائل حول الرئة", pleural_thickening: "سماكة بالغشاء المحيط بالرئة",
+        pneumothorax: "اشتباه هواء خارج الرئة", diaphragm_elevation: "ارتفاع الحجاب الحاجز", fracture: "اشتباه كسر",
+        spine_degen: "تغيرات بفقرات الظهر", surgical_hardware: "آثار تدخل جراحي", critical_devices: "جهاز طبي ظاهر بالصورة"
+      };
+      const match = String(value).match(/^(.+?)\s+\(([0-9.]+)\)$/);
+      if (!match) return translateClinical(value.replaceAll("_", " "));
+      return `${aliases[match[1]] || match[1].replaceAll("_", " ")} (درجة النموذج: ${match[2]})`;
+    }
+
+    function applyLanguage(lang) {
+      state.lang = lang;
+      localStorage.setItem("radreport-language", lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.body.dir = lang === "ar" ? "rtl" : "ltr";
+      document.title = lang === "ar" ? "RadReport — تقارير أشعة الصدر" : "RadReport — Chest X-ray Reports";
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const trimmed = node.nodeValue.trim();
+        const arabic = UI_TEXT[trimmed] ? trimmed : Object.keys(UI_TEXT).find((key) => UI_TEXT[key] === trimmed);
+        if (arabic) node.nodeValue = node.nodeValue.replace(trimmed, lang === "en" ? UI_TEXT[arabic] : arabic);
+      }
+      document.getElementById("languageBtn").textContent = lang === "ar" ? "English" : "العربية";
+      document.getElementById("themeBtn").textContent = document.body.classList.contains("dark-mode") ? (lang === "ar" ? "الوضع الفاتح" : "Light mode") : (lang === "ar" ? "الوضع الداكن" : "Dark mode");
+      document.getElementById("printChoice").setAttribute("aria-label", lang === "ar" ? "اختيار محتوى الطباعة" : "Choose print content");
+      if (state.result) renderResult(state.result);
+      if (!allViews.assistant.classList.contains("hidden")) selectAssistantTopic(state.topic);
+    }
+
+    function toImgSrc(val, fallbackUrl = "") {
+      if (!val) return fallbackUrl;
+      if (typeof val === "string") {
+        if (val.startsWith("data:") || val.startsWith("http://") || val.startsWith("https://") || val.startsWith("/") || val.startsWith("blob:")) {
+          return val;
+        }
+        return `data:image/png;base64,${val}`;
+      }
+      return fallbackUrl;
+    }
+
+    function normalizeApiResponse(raw) {
+      const findings = raw.findings ?? raw.FINDINGS ?? (raw.report && raw.report.findings) ?? "";
+      const impression = raw.impression ?? raw.IMPRESSION ?? (raw.report && raw.report.impression) ?? "";
+      const watchlistItems = Array.isArray(raw.watchlist_items)
+        ? raw.watchlist_items
+        : Array.isArray(raw.watchlist)
+        ? raw.watchlist
+        : [];
+
+      const frontalSrc = toImgSrc(raw.frontal_image || raw.frontal_base64 || raw.frontal_url, state.frontObjectUrl);
+      const frontalHeatmapSrc = toImgSrc(raw.frontal_heatmap || raw.heatmap_base64 || raw.gradcam_base64 || raw.heatmap_url, "");
+      const lateralSrc = state.hasLateral
+        ? toImgSrc(raw.lateral_image || raw.lateral_base64 || raw.lateral_url, state.latObjectUrl)
+        : "";
+      const lateralHeatmapSrc = state.hasLateral
+        ? toImgSrc(raw.lateral_heatmap || raw.lateral_heatmap_url, "")
+        : "";
+
+      return {
+        ...raw,
+        findings,
+        impression,
+        patient_summary: raw.patient_summary || "",
+        watchlist_items: watchlistItems,
+        needs_review: Boolean(raw.needs_review),
+        frontal_src: frontalSrc,
+        frontal_heatmap_src: frontalHeatmapSrc,
+        lateral_src: lateralSrc,
+        lateral_heatmap_src: lateralHeatmapSrc
+      };
+    }
+
+    const allViews = {
+      disclaimer: document.getElementById("viewDisclaimer"),
+      welcome: document.getElementById("viewWelcome"),
+      role: document.getElementById("viewRole"),
+      upload: document.getElementById("viewUpload"),
+      result: document.getElementById("viewResult"),
+      assistant: document.getElementById("viewAssistant")
+    };
+
+    function goView(name) {
+      Object.entries(allViews).forEach(([k, el]) => el.classList.toggle("hidden", k !== name));
+      const unlocked = name !== "disclaimer";
+      ["navOverviewBtn", "navRoleBtn", "navUploadBtn", "navAssistantBtn"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", !unlocked);
+      });
+      document.getElementById("navReportBtn").classList.toggle("hidden", !state.result);
+    }
+
+    document.getElementById("languageBtn").addEventListener("click", () => applyLanguage(state.lang === "ar" ? "en" : "ar"));
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("dark-mode");
+      localStorage.setItem("radreport-dark-mode", document.body.classList.contains("dark-mode") ? "1" : "0");
+      applyLanguage(state.lang);
+    });
+    if (localStorage.getItem("radreport-dark-mode") === "1") document.body.classList.add("dark-mode");
+
+    document.getElementById("homeBrandBtn").addEventListener("click", () => {
+      if (allViews.disclaimer.classList.contains("hidden")) goView("welcome");
+    });
+    document.getElementById("navOverviewBtn").addEventListener("click", () => goView("welcome"));
+    document.getElementById("navRoleBtn").addEventListener("click", () => goView("role"));
+    document.getElementById("navUploadBtn").addEventListener("click", () => goView("upload"));
+    document.getElementById("navReportBtn").addEventListener("click", () => state.result && goView("result"));
+    document.getElementById("navAssistantBtn").addEventListener("click", () => {
+      selectAssistantTopic(state.result ? "report" : "platform");
+      goView("assistant");
+    });
+
+    const agreeCheck = document.getElementById("agreeCheck");
+    const enterBtn = document.getElementById("enterBtn");
+    agreeCheck.addEventListener("change", () => { enterBtn.disabled = !agreeCheck.checked; });
+    enterBtn.addEventListener("click", () => goView("welcome"));
+
+    document.getElementById("toggleWelcomeDetailsBtn").addEventListener("click", () => {
+      document.getElementById("welcomeDetailsDrawer").classList.toggle("hidden");
+    });
+    document.getElementById("startRoleBtn").addEventListener("click", () => goView("role"));
+
+    function chooseRole(role) {
+      state.role = role;
+      document.getElementById("rolePillDisplay").textContent = role === "doctor" ? tx("الدور: طبيب", "Role: Doctor") : tx("الدور: مريض", "Role: Patient");
+      goView("upload");
+    }
+    document.getElementById("roleDoctorBtn").addEventListener("click", () => chooseRole("doctor"));
+    document.getElementById("rolePatientBtn").addEventListener("click", () => chooseRole("patient"));
+
+    const frontFile = document.getElementById("frontFile");
+    const frontThumb = document.getElementById("frontThumb");
+    const latFile = document.getElementById("latFile");
+    const latThumb = document.getElementById("latThumb");
+    const latBox = document.getElementById("latBox");
+    const runBtn = document.getElementById("runBtn");
+
+    function refreshUploadState() {
+      runBtn.disabled = !(state.frontFile && (!state.hasLateral || state.latFile));
+    }
+
+    frontFile.addEventListener("change", (e) => {
+      const f = e.target.files[0] || null;
+      state.frontFile = f;
+      if (state.frontObjectUrl) URL.revokeObjectURL(state.frontObjectUrl);
+      if (f) {
+        state.frontObjectUrl = URL.createObjectURL(f);
+        frontThumb.src = state.frontObjectUrl;
+        frontThumb.classList.remove("hidden");
+      } else {
+        state.frontObjectUrl = "";
+        frontThumb.classList.add("hidden");
+      }
+      refreshUploadState();
+    });
+
+    document.querySelectorAll('input[name="latChoice"]').forEach((r) => {
+      r.addEventListener("change", (e) => {
+        state.hasLateral = e.target.value === "yes";
+        latBox.classList.toggle("hidden", !state.hasLateral);
+        if (!state.hasLateral) {
+          state.latFile = null;
+          if (state.latObjectUrl) URL.revokeObjectURL(state.latObjectUrl);
+          state.latObjectUrl = "";
+          latFile.value = "";
+          latThumb.classList.add("hidden");
+        }
+        refreshUploadState();
+      });
+    });
+
+    latFile.addEventListener("change", (e) => {
+      const f = e.target.files[0] || null;
+      state.latFile = f;
+      if (state.latObjectUrl) URL.revokeObjectURL(state.latObjectUrl);
+      if (f) {
+        state.latObjectUrl = URL.createObjectURL(f);
+        latThumb.src = state.latObjectUrl;
+        latThumb.classList.remove("hidden");
+      } else {
+        state.latObjectUrl = "";
+        latThumb.classList.add("hidden");
+      }
+      refreshUploadState();
+    });
+
+    runBtn.addEventListener("click", async () => {
+      if (!state.frontFile) return;
+      runBtn.disabled = true;
+      const oldLabel = runBtn.textContent;
+      runBtn.textContent = tx("جارٍ إعداد التقرير...", "Preparing report...");
+
+      const fd = new FormData();
+      fd.append("frontal", state.frontFile);
+      fd.append("role", state.role);
+      if (state.hasLateral && state.latFile) fd.append("lateral", state.latFile);
+
+      try {
+        const res = await fetch("/api/analyze", { method: "POST", body: fd });
+        if (!res.ok) {
+          const errPayload = await res.json().catch(() => ({}));
+          throw new Error(errPayload.detail || tx("تعذرت معالجة صورة الأشعة.", "Could not process the X-ray."));
+        }
+        const raw = await res.json();
+        const data = normalizeApiResponse(raw);
+        state.result = data;
+        renderResult(data);
+        goView("result");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        runBtn.textContent = oldLabel;
+        refreshUploadState();
+      }
+    });
+
+    function buildPairsMarkup(data) {
+      const frontal = tx("الصورة الأمامية", "Frontal X-ray");
+      const visual = tx("خريطة التركيز", "Focus map");
+      const lateral = tx("الصورة الجانبية", "Lateral X-ray");
+      let html = `
+        <div class="scan-pair" onclick="setFocusMode(true)">
+          <div class="scan-pair-grid">
+            <div>
+              <img src="${data.frontal_src}" alt="${frontal}" />
+              <div class="cap">${frontal}</div>
+            </div>
+            <div>
+              <img src="${data.frontal_heatmap_src}" alt="${visual}" />
+              <div class="cap">${visual}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      if (data.lateral_src && data.lateral_heatmap_src) {
+        html += `
+          <div class="scan-pair" onclick="setFocusMode(true)">
+            <div class="scan-pair-grid">
+              <div>
+                <img src="${data.lateral_src}" alt="${lateral}" />
+                <div class="cap">${lateral}</div>
+              </div>
+              <div>
+                <img src="${data.lateral_heatmap_src}" alt="${visual}" />
+                <div class="cap">${visual}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return html;
+    }
+
+    function buildFourPanels(data) {
+      const frontal = tx("الصورة الأمامية", "Frontal X-ray");
+      const visual = tx("خريطة التركيز", "Focus map");
+      const lateral = tx("الصورة الجانبية", "Lateral X-ray");
+      let html = `
+        <div>
+          <img src="${data.frontal_src}" alt="${frontal}" />
+          <div class="cap">${frontal}</div>
+        </div>
+        <div>
+          <img src="${data.frontal_heatmap_src}" alt="${visual}" />
+          <div class="cap">${visual}</div>
+        </div>
+      `;
+      if (data.lateral_src && data.lateral_heatmap_src) {
+        html += `
+          <div>
+            <img src="${data.lateral_src}" alt="${lateral}" />
+            <div class="cap">${lateral}</div>
+          </div>
+          <div>
+            <img src="${data.lateral_heatmap_src}" alt="${visual}" />
+            <div class="cap">${visual}</div>
+          </div>
+        `;
+      }
+      return html;
+    }
+
+    window.setFocusMode = function (val) {
+      state.focus = typeof val === "boolean" ? val : !state.focus;
+      document.getElementById("focusStrip").classList.toggle("hidden", !state.focus);
+      document.getElementById("reportSheet").classList.toggle("dimmed", state.focus);
+      document.getElementById("btnSideBySide").textContent = state.focus ? tx("عرض التقرير بوضوح", "Show report clearly") : tx("مقارنة الصور", "Compare images");
+    };
+
+    function renderResult(data) {
+      const roleName = state.role === "doctor" ? tx("طبيب", "Doctor") : tx("مريض", "Patient");
+      const stamp = new Date().toLocaleString(state.lang === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium", timeStyle: "short" });
+      document.getElementById("reportStamp").textContent = `${tx("الدور", "Role")}: ${roleName} · ${stamp}`;
+      document.getElementById("printImgSub").textContent = `${tx("الدور", "Role")}: ${roleName} · ${stamp}`;
+
+      const badge = document.getElementById("statusBadge");
+      if (data.needs_review) {
+        badge.className = "status-tag attention";
+        badge.textContent = tx("يوصى بمراجعة الطبيب", "Physician review recommended");
+      } else {
+        badge.className = "status-tag calm";
+        badge.textContent = tx("لا توجد مؤشرات حادة بارزة", "No prominent acute flags");
+      }
+
+      const focusBanner = document.getElementById("leftFocusBanner");
+      if (data.gradcam_title) {
+        focusBanner.textContent = translateClinical(data.gradcam_title);
+        focusBanner.classList.remove("hidden");
+      } else {
+        focusBanner.classList.add("hidden");
+      }
+
+      document.getElementById("outFindings").textContent = translateClinical(data.findings) || tx("لم تُرجع ملاحظات.", "No findings were returned.");
+      document.getElementById("outImpression").textContent = translateClinical(data.impression) || tx("لم يُرجع انطباع.", "No impression was returned.");
+
+      const plainNode = document.getElementById("outPlainSummary");
+      if (state.role === "patient" && data.patient_summary) {
+        plainNode.innerHTML = `<strong>${tx("بشرح مبسط:", "In simple terms:")}</strong> ${translateClinical(data.patient_summary)}`;
+        plainNode.classList.remove("hidden");
+      } else {
+        plainNode.classList.add("hidden");
+        plainNode.innerHTML = "";
+      }
+
+      const watchNode = document.getElementById("outWatchlist");
+      watchNode.innerHTML = data.watchlist_items && data.watchlist_items.length
+        ? data.watchlist_items.map((w) => `<div>• ${translateWatchlist(w)}</div>`).join("")
+        : tx("لا توجد ملاحظات إضافية للمراجعة.", "No additional items to review.");
+
+      const careBox = document.getElementById("patientCareBox");
+      if (state.role === "patient") {
+        careBox.classList.remove("hidden");
+        careBox.innerHTML = data.needs_review
+          ? tx("<strong>ملاحظة:</strong> يُرجى مراجعة الطبيب قريبًا لمناقشة هذه النتائج.", "<strong>Note:</strong> Please contact your physician soon to review these findings.")
+          : tx("<strong>ملاحظة:</strong> لا توجد مؤشرات عاجلة، ويظل من الأفضل مشاركة التقرير مع طبيبك.", "<strong>Note:</strong> No urgent flags were highlighted; please share this report with your physician.");
+      } else {
+        careBox.classList.add("hidden");
+        careBox.innerHTML = "";
+      }
+      document.getElementById("patientContactFuture").classList.toggle("hidden", state.role !== "patient");
+      if (state.role === "patient") {
+        const future = document.getElementById("patientContactFuture");
+        future.innerHTML = tx("<strong>التواصل مع الطبيب</strong><br />هذه الخاصية قيد التخطيط، وستحتاج إلى حسابات آمنة وموافقة الطبيب قبل تفعيلها.", "<strong>Contact your doctor</strong><br />Planned for a future update; secure accounts and clinician consent will be needed.");
+      }
+
+      document.getElementById("leftPairs").innerHTML = buildPairsMarkup(data);
+      document.getElementById("focusGrid").innerHTML = buildFourPanels(data);
+      document.getElementById("printImgGrid").innerHTML = buildFourPanels(data);
+      const lateralOption = document.querySelector('#printChoice option[value="lateral"]');
+      const lateralReportOption = document.querySelector('#printChoice option[value="lateral-report"]');
+      document.querySelector('#printChoice option[value="both"]').disabled = !data.lateral_src;
+      lateralOption.disabled = !data.lateral_src;
+      lateralReportOption.disabled = !data.lateral_src;
+      document.getElementById("translationNote").textContent = tx("قد تبقى بعض الجمل الطبية المتخصصة بالإنجليزية إذا لم تتوفر لها ترجمة مراجعة.", "Some specialized report sentences may remain in English when no reviewed translation is available.");
+      window.setFocusMode(false);
+    }
+
+    window.selectAssistantTopic = function (topicKey) {
+      state.topic = topicKey;
+      ["platform", "welcome", "heatmap", "report"].forEach((k) => {
+        const mapId = {
+          platform: "topicPlatformCard",
+          welcome: "topicWelcomeCard",
+          heatmap: "topicHeatmapCard",
+          report: "topicReportCard"
+        }[k];
+        document.getElementById(mapId).classList.toggle("selected", k === topicKey);
+      });
+
+      const body = document.getElementById("assistantDynamicBody");
+
+      if (topicKey === "platform" || topicKey === "welcome") {
+        body.innerHTML = TOPIC_QA[topicKey]
+          .map((item) => `<div class="qa-item"><div style="font-weight:700; margin-bottom:4px;">${state.lang === "ar" ? item.q : item.qEn}</div><div>${state.lang === "ar" ? item.a : item.aEn}</div></div>`)
+          .join("");
+        return;
+      }
+
+      if (topicKey === "heatmap") {
+        if (!state.result) {
+          body.innerHTML = `<div class="qa-item">${tx("أنشئي تقريرًا من صورة الأشعة أولًا لعرض خرائط التركيز بجانب الصورة.", "Create a report from an X-ray first to view its focus maps alongside the image.")}</div>`;
+          return;
+        }
+        body.innerHTML = `
+          <div class="qa-item">
+            <div style="font-weight:700; margin-bottom:4px;">${tx("كيفية قراءة خريطة التركيز البصرية", "How to read the visual focus map")}</div>
+            <div>${tx("تشير الألوان الأكثر سطوعًا أو دفئًا إلى مناطق حظيت بتركيز أكبر أثناء تلخيص الصورة. قارني الخريطة بالصورة الأصلية لفهم موضعها.", "Brighter or warmer areas received more visual attention in the model summary. Compare the map with the original X-ray for context.")}</div>
+          </div>
+          <div class="four-grid">${buildFourPanels(state.result)}</div>
+        `;
+        return;
+      }
+
+      if (!state.result) {
+        body.innerHTML = `<div class="qa-item">${tx("لا يوجد تقرير حاليًا. بعد إنشاء التقرير، ستجدين هنا شرحًا للمصطلحات الواردة فيه.", "There is no active report yet. Terms from a report will be explained here.")}</div>`;
+        return;
+      }
+
+      const d = state.result;
+      const text = `${d.impression} ${d.findings} ${(d.watchlist_items || []).join(" ")}`.toLowerCase();
+      const matched = REPORT_TERMS.filter((entry) => entry.keys.some((k) => text.includes(k)));
+
+      if (!matched.length) {
+        body.innerHTML = `
+          <div class="qa-item">
+            <div style="font-weight:700; margin-bottom:4px;">${tx("ملخص التقرير", "Report summary")}</div>
+            <div>${tx("لا تظهر حاليًا مؤشرات بارزة ضمن الحالات التي يتابعها النموذج. تعرض الملاحظات التفاصيل، ويقدم الانطباع خلاصة موجزة.", "No prominent flags are shown among the conditions tracked by the model. Findings provide details, and Impression gives a brief summary.")}</div>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = matched
+        .map(
+          (m) => `
+          <div class="qa-item">
+            <div style="font-weight:700; margin-bottom:4px;">${state.lang === "ar" ? m.titleAr : m.title}</div>
+            <div style="margin-bottom:4px;">${state.lang === "ar" ? m.descAr : m.desc}</div>
+            <div class="subcopy" style="font-size:12.5px;">${state.lang === "ar" ? m.careAr : m.care}</div>
+          </div>
+        `
+        )
+        .join("");
+    };
+
+    document.getElementById("btnSideBySide").addEventListener("click", () => window.setFocusMode());
+    document.getElementById("btnUnfocus").addEventListener("click", () => window.setFocusMode(false));
+
+    document.getElementById("btnPrintSelected").addEventListener("click", () => {
+      const choice = document.getElementById("printChoice").value;
+      const data = state.result;
+      if (!data) return;
+      const includeReport = ["report", "all", "frontal-report", "lateral-report"].includes(choice);
+      const includeFrontal = ["frontal", "both", "all", "frontal-report"].includes(choice);
+      const includeLateral = ["lateral", "both", "all", "lateral-report"].includes(choice) && Boolean(data.lateral_src);
+      let printHtml = "";
+      if (includeReport) {
+        const reportClone = document.getElementById("reportSheet").cloneNode(true);
+        reportClone.id = "printedReport";
+        reportClone.classList.remove("dimmed");
+        printHtml += reportClone.outerHTML;
+      }
+      const panels = [];
+      const addPanel = (src, label) => { if (src) panels.push(`<div><img src="${src}" alt="${label}" /><div class="cap">${label}</div></div>`); };
+      if (includeFrontal) {
+        addPanel(data.frontal_src, tx("الصورة الأمامية", "Frontal X-ray"));
+        addPanel(data.frontal_heatmap_src, tx("خريطة التركيز الأمامية", "Frontal focus map"));
+      }
+      if (includeLateral) {
+        addPanel(data.lateral_src, tx("الصورة الجانبية", "Lateral X-ray"));
+        addPanel(data.lateral_heatmap_src, tx("خريطة التركيز الجانبية", "Lateral focus map"));
+      }
+      if (panels.length) printHtml += `<section class="report-card"><h3>${tx("صور الأشعة وخرائط التركيز", "X-rays and focus maps")}</h3><div class="four-grid">${panels.join("")}</div></section>`;
+      document.getElementById("printSelectionCard").innerHTML = printHtml;
+      window.setFocusMode(false);
+      document.body.classList.remove("print-images");
+      document.body.classList.add("print-selected");
+      window.print();
+      setTimeout(() => document.body.classList.remove("print-selected"), 900);
+    });
+
+    document.getElementById("btnAskReport").addEventListener("click", () => {
+      selectAssistantTopic("report");
+      goView("assistant");
+    });
+
+    document.getElementById("btnAskHeatmap").addEventListener("click", () => {
+      selectAssistantTopic("heatmap");
+      goView("assistant");
+    });
+
+    document.getElementById("backFromAssistantBtn").addEventListener("click", () => {
+      goView(state.result ? "result" : "welcome");
+    });
+
+    document.getElementById("btnNewScan").addEventListener("click", () => {
+      state.frontFile = null;
+      state.latFile = null;
+      frontFile.value = "";
+      latFile.value = "";
+      frontThumb.classList.add("hidden");
+      latThumb.classList.add("hidden");
+      refreshUploadState();
+      goView("upload");
+    });
+
+    applyLanguage(state.lang);
+  </script>
+</body>
+</html>
+
+
+

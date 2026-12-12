@@ -1,0 +1,10 @@
+streamlit
+fastapi
+uvicorn[standard]
+python-multipart
+torch
+torchvision
+pillow
+numpy
+opencv-python
+matplotlib
